@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "898633924585",
+    "project_id": "smartroom-ebe8e",
+    "storage_bucket": "smartroom-ebe8e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:898633924585:android:a2465ef6a037a020b8d578",
+        "android_client_info": {
+          "package_name": "com.example.smart_room"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCR085nzNQ8xt6YsTQzQk4doNdkEF_5Za0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
