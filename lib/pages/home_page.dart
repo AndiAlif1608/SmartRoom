@@ -29,26 +29,10 @@ class _HomePageState extends State<HomePage> {
     return '${_toDisplayTemp(celsius, useFahrenheit).toStringAsFixed(1)}$unit';
   }
 
-  String? _buildDeltaLabel(
-    double? outdoorTemp,
-    double setPoint,
-    bool useFahrenheit,
-  ) {
-    if (outdoorTemp == null) return null;
-    final outdoorDisp = _toDisplayTemp(outdoorTemp, useFahrenheit);
-    final setPointDisp = _toDisplayTemp(setPoint, useFahrenheit);
-    final diff = outdoorDisp - setPointDisp;
-    final sign = diff >= 0 ? '+' : '';
-    final unit = useFahrenheit ? '°F' : '°C';
-    return 'Luar $sign${diff.toStringAsFixed(1)}$unit vs target';
-  }
-
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final room = context.watch<RoomProvider>();
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final user = auth.currentUser;
     final uid = user?.uid;
 
@@ -56,81 +40,57 @@ class _HomePageState extends State<HomePage> {
     final outdoorLabel = room.outdoorTemp != null
         ? _formatTemp(room.outdoorTemp!, room.useFahrenheit)
         : (room.weatherError != null ? 'N/A' : '--');
-    final deltaLabel = _buildDeltaLabel(
-      room.outdoorTemp,
-      activeTemp,
-      room.useFahrenheit,
-    );
 
     return Scaffold(
-      backgroundColor:
-          isDark ? const Color(0xFF0A1110) : const Color(0xFFF2F7F6),
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: Column(
+        title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'SmartRoom',
-              style: TextStyle(
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.4,
-              ),
-            ),
+            Text('SmartRoom', style: TextStyle(fontWeight: FontWeight.w800)),
             Text(
               'Kontrol & Otomasi Ruangan',
-              style: TextStyle(
-                fontSize: 11.5,
-                color: scheme.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 12),
             ),
           ],
         ),
         actions: [
-          _AppBarActionCapsule(
-            children: [
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                tooltip: 'Mode Gelap',
-                icon: Icon(
-                  room.darkMode
-                      ? Icons.light_mode_rounded
-                      : Icons.dark_mode_rounded,
-                  size: 19,
-                ),
-                onPressed: () => room.updateSettings(
-                  setPoint: room.setPoint,
-                  useFahrenheit: room.useFahrenheit,
-                  darkMode: !room.darkMode,
-                ),
-              ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                tooltip: 'Riwayat Kejadian',
-                icon: const Icon(Icons.history_rounded, size: 20),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const EventLogsPage()),
-                ),
-              ),
-              if (uid != null)
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  tooltip: 'Pengaturan',
-                  icon: const Icon(Icons.tune_rounded, size: 19),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => Scaffold(
-                        appBar: AppBar(title: const Text('Pengaturan')),
-                        body: SettingsPage(uid: uid),
-                      ),
+          IconButton(
+            tooltip: 'Mode Gelap',
+            icon: Icon(
+              room.darkMode
+                  ? Icons.light_mode_outlined
+                  : Icons.dark_mode_outlined,
+            ),
+            onPressed: () => room.updateSettings(
+              setPoint: room.setPoint,
+              useFahrenheit: room.useFahrenheit,
+              darkMode: !room.darkMode,
+            ),
+          ),
+          IconButton(
+            tooltip: 'Riwayat Kejadian',
+            icon: const Icon(Icons.history_rounded),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const EventLogsPage()),
+              );
+            },
+          ),
+          if (uid != null)
+            IconButton(
+              tooltip: 'Pengaturan',
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => Scaffold(
+                      appBar: AppBar(title: const Text('Pengaturan')),
+                      body: SettingsPage(uid: uid),
                     ),
                   ),
-                ),
-            ],
-          ),
-          const SizedBox(width: 4),
+                );
+              },
+            ),
           PopupMenuButton<String>(
             tooltip: 'Menu lainnya',
             icon: const Icon(Icons.more_vert_rounded),
@@ -162,70 +122,39 @@ class _HomePageState extends State<HomePage> {
               ),
             ],
           ),
-          const SizedBox(width: 6),
         ],
       ),
-      floatingActionButton: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          gradient: const LinearGradient(
-            colors: [Color(0xFF0F766E), Color(0xFF14B8A6)],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF0F766E).withValues(alpha: 0.35),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: FloatingActionButton.extended(
-          backgroundColor: Colors.transparent,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          highlightElevation: 0,
-          onPressed: uid == null
-              ? null
-              : () => _openAutomationSheet(context, room, uid, activeTemp),
-          icon: const Icon(Icons.tune_rounded, size: 20),
-          label: const Text(
-            'Set Point',
-            style: TextStyle(fontWeight: FontWeight.w800),
-          ),
-        ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: uid == null
+            ? null
+            : () => _openAutomationSheet(context, room, uid, activeTemp),
+        elevation: 3,
+        icon: const Icon(Icons.tune_rounded),
+        label: const Text('Set Point'),
       ),
       body: user == null || uid == null
           ? const Center(child: Text('Sesi pengguna tidak ditemukan.'))
           : RefreshIndicator(
-              color: const Color(0xFF0F766E),
               onRefresh: () async {
                 await room.refreshOutdoorWeather();
                 await _handleSync(room, uid);
               },
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 104),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                 children: [
                   _HeroStatusCard(
                     email: user.email ?? uid,
                     targetTempLabel: _formatTemp(activeTemp, room.useFahrenheit),
                     outdoorTempLabel: outdoorLabel,
-                    deltaLabel: deltaLabel,
                     pendingSyncCount: room.pendingSyncCount,
                     isSyncing: _syncing,
                     onSync: () => _handleSync(room, uid),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 18),
                   StreamBuilder<List<DeviceModel>>(
                     stream: room.watchDevices(uid),
                     builder: (context, snapshot) {
-                      final devices = List<DeviceModel>.from(
-                        snapshot.data ?? [],
-                      )..sort((a, b) {
-                          final nameCmp = a.name
-                              .toLowerCase()
-                              .compareTo(b.name.toLowerCase());
-                          return nameCmp != 0 ? nameCmp : a.id.compareTo(b.id);
-                        });
+                      final devices = snapshot.data ?? [];
                       final activeCount = devices.where((d) => d.isOn).length;
                       final alertCount =
                           devices.where((d) => d.status == 'alert').length;
@@ -238,64 +167,30 @@ class _HomePageState extends State<HomePage> {
                             activeCount: activeCount,
                             alertCount: alertCount,
                           ),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 20),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Perangkat Ruangan',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium
-                                        ?.copyWith(
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: -0.2,
-                                        ),
-                                  ),
-                                  Text(
-                                    'Urutan tetap per nama • kontrol instan',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall
-                                        ?.copyWith(
-                                          color: scheme.onSurfaceVariant,
-                                        ),
-                                  ),
-                                ],
+                              Text(
+                                'Perangkat Ruangan',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w800),
                               ),
-                              FilledButton.tonalIcon(
+                              TextButton.icon(
                                 onPressed: () =>
                                     _openAddDevice(context, room, uid),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: const Color(0xFF0F766E)
-                                      .withValues(alpha: isDark ? 0.24 : 0.12),
-                                  foregroundColor: isDark
-                                      ? const Color(0xFF99F6E4)
-                                      : const Color(0xFF0F766E),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 13,
-                                    vertical: 8,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                ),
                                 icon: const Icon(Icons.add_rounded, size: 18),
-                                label: const Text(
-                                  'Tambah',
-                                  style: TextStyle(fontWeight: FontWeight.w700),
-                                ),
+                                label: const Text('Tambah'),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 8),
                           if (snapshot.connectionState ==
                               ConnectionState.waiting)
                             const Padding(
-                              padding: EdgeInsets.symmetric(vertical: 36),
+                              padding: EdgeInsets.symmetric(vertical: 32),
                               child: Center(child: CircularProgressIndicator()),
                             )
                           else if (snapshot.hasError)
@@ -308,14 +203,47 @@ class _HomePageState extends State<HomePage> {
                               ),
                             )
                           else if (devices.isEmpty)
-                            _EmptyDevicesCard(
-                              uid: uid,
-                              onAdd: () => _openAddDevice(context, room, uid),
+                            Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Column(
+                                  children: [
+                                    Icon(
+                                      Icons.devices_other_rounded,
+                                      size: 42,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
+                                    ),
+                                    const SizedBox(height: 10),
+                                    const Text(
+                                      'Belum ada perangkat terdaftar',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 15,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Path: users/$uid/devices',
+                                      textAlign: TextAlign.center,
+                                      style:
+                                          Theme.of(context).textTheme.bodySmall,
+                                    ),
+                                    const SizedBox(height: 14),
+                                    FilledButton.tonalIcon(
+                                      onPressed: () =>
+                                          _openAddDevice(context, room, uid),
+                                      icon: const Icon(Icons.add_rounded),
+                                      label: const Text('Tambah Perangkat'),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             )
                           else
                             ...devices.map(
                               (device) => _DeviceCard(
-                                key: ValueKey(device.id),
                                 device: device,
                                 isDeleting: _deletingId == device.id,
                                 valueLabel: room.useFahrenheit &&
@@ -448,327 +376,6 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-class _AppBarActionCapsule extends StatelessWidget {
-  const _AppBarActionCapsule({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withValues(alpha: 0.06)
-            : Colors.white.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.45),
-        ),
-      ),
-      child: Row(mainAxisSize: MainAxisSize.min, children: children),
-    );
-  }
-}
-
-class _HeroStatusCard extends StatelessWidget {
-  const _HeroStatusCard({
-    required this.email,
-    required this.targetTempLabel,
-    required this.outdoorTempLabel,
-    required this.deltaLabel,
-    required this.pendingSyncCount,
-    required this.isSyncing,
-    required this.onSync,
-  });
-
-  final String email;
-  final String targetTempLabel;
-  final String outdoorTempLabel;
-  final String? deltaLabel;
-  final int pendingSyncCount;
-  final bool isSyncing;
-  final VoidCallback onSync;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(30),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF093F3B),
-            Color(0xFF0F766E),
-            Color(0xFF14B8A6),
-          ],
-          stops: [0.0, 0.56, 1.0],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F766E).withValues(alpha: 0.28),
-            blurRadius: 28,
-            offset: const Offset(0, 14),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(30),
-        child: Stack(
-          children: [
-            Positioned(
-              right: -34,
-              top: -34,
-              child: Container(
-                width: 148,
-                height: 148,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.09),
-                ),
-              ),
-            ),
-            Positioned(
-              left: -40,
-              bottom: -48,
-              child: Container(
-                width: 130,
-                height: 130,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.black.withValues(alpha: 0.08),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                        child: const Icon(
-                          Icons.person_rounded,
-                          color: Colors.white,
-                          size: 18,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          email,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.25),
-                          ),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.circle,
-                              size: 7,
-                              color: Color(0xFF99F6E4),
-                            ),
-                            SizedBox(width: 5),
-                            Text(
-                              'LIVE',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.8,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _MetricTile(
-                          label: 'Set Point',
-                          value: targetTempLabel,
-                          icon: Icons.thermostat_rounded,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _MetricTile(
-                          label: 'Suhu Luar',
-                          value: outdoorTempLabel,
-                          icon: Icons.cloud_queue_rounded,
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (deltaLabel != null) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      deltaLabel!,
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.86),
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.20),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.cloud_done_outlined,
-                              size: 14,
-                              color: Color(0xFFCCFBF1),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Antrean offline: $pendingSyncCount',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Spacer(),
-                      FilledButton.icon(
-                        onPressed: isSyncing ? null : onSync,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: const Color(0xFF0F766E),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 9,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                        ),
-                        icon: isSyncing
-                            ? const SizedBox(
-                                width: 15,
-                                height: 15,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Color(0xFF0F766E),
-                                ),
-                              )
-                            : const Icon(Icons.sync_rounded, size: 17),
-                        label: const Text(
-                          'Sinkronkan',
-                          style: TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MetricTile extends StatelessWidget {
-  const _MetricTile({
-    required this.label,
-    required this.value,
-    required this.icon,
-  });
-
-  final String label;
-  final String value;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 15, color: const Color(0xFFCCFBF1)),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: const TextStyle(
-                  color: Color(0xFFE6FFFA),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 23,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.4,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _QuickSummaryStrip extends StatelessWidget {
   const _QuickSummaryStrip({
     required this.totalCount,
@@ -791,10 +398,10 @@ class _QuickSummaryStrip extends StatelessWidget {
             label: 'Total',
             value: '$totalCount',
             icon: Icons.grid_view_rounded,
-            color: const Color(0xFF0F766E),
+            color: scheme.primary,
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         Expanded(
           child: _SummaryPill(
             label: 'Aktif',
@@ -803,12 +410,12 @@ class _QuickSummaryStrip extends StatelessWidget {
             color: const Color(0xFF0D9488),
           ),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         Expanded(
           child: _SummaryPill(
             label: 'Alert',
             value: '$alertCount',
-            icon: Icons.notifications_active_rounded,
+            icon: Icons.notifications_active_outlined,
             color: alertCount > 0 ? scheme.error : scheme.outline,
           ),
         ),
@@ -832,29 +439,17 @@ class _SummaryPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF121C1B) : Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: color.withValues(alpha: isDark ? 0.35 : 0.20),
-        ),
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withValues(alpha: 0.22)),
       ),
       child: Row(
         children: [
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, size: 17, color: color),
-          ),
-          const SizedBox(width: 9),
+          Icon(icon, size: 17, color: color),
+          const SizedBox(width: 7),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -863,8 +458,8 @@ class _SummaryPill extends StatelessWidget {
                   value,
                   style: TextStyle(
                     color: color,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
                   ),
                 ),
                 Text(
@@ -882,60 +477,204 @@ class _SummaryPill extends StatelessWidget {
   }
 }
 
-class _EmptyDevicesCard extends StatelessWidget {
-  const _EmptyDevicesCard({required this.uid, required this.onAdd});
+class _HeroStatusCard extends StatelessWidget {
+  const _HeroStatusCard({
+    required this.email,
+    required this.targetTempLabel,
+    required this.outdoorTempLabel,
+    required this.pendingSyncCount,
+    required this.isSyncing,
+    required this.onSync,
+  });
 
-  final String uid;
-  final VoidCallback onAdd;
+  final String email;
+  final String targetTempLabel;
+  final String outdoorTempLabel;
+  final int pendingSyncCount;
+  final bool isSyncing;
+  final VoidCallback onSync;
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF121C1B) : Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: const Color(0xFF0F766E).withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(26),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFF0F766E),
+            Color(0xFF115E59),
+            Color(0xFF14B8A6),
+          ],
+          stops: [0.0, 0.58, 1.0],
         ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F766E).withValues(alpha: 0.24),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+          ),
+        ],
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 54,
-            height: 54,
-            decoration: BoxDecoration(
-              color: const Color(0xFF0F766E).withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Icon(
-              Icons.devices_other_rounded,
-              size: 28,
-              color: Color(0xFF0F766E),
-            ),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Belum ada perangkat terdaftar',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Path: users/$uid/devices',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall,
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 15,
+                backgroundColor: Colors.white.withValues(alpha: 0.18),
+                child: const Icon(
+                  Icons.person_outline_rounded,
+                  color: Colors.white,
+                  size: 17,
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(
+                  email,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13.5,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Text(
+                  'LIVE',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.7,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: onAdd,
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF0F766E),
-              foregroundColor: Colors.white,
+          Row(
+            children: [
+              Expanded(
+                child: _MetricTile(
+                  label: 'Set Point',
+                  value: targetTempLabel,
+                  icon: Icons.thermostat_rounded,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _MetricTile(
+                  label: 'Suhu Luar',
+                  value: outdoorTempLabel,
+                  icon: Icons.cloud_outlined,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  'Antrean offline: $pendingSyncCount',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              FilledButton.tonalIcon(
+                onPressed: isSyncing ? null : onSync,
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.white.withValues(alpha: 0.94),
+                  foregroundColor: const Color(0xFF0F766E),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 9,
+                  ),
+                ),
+                icon: isSyncing
+                    ? const SizedBox(
+                        width: 15,
+                        height: 15,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.sync_rounded, size: 18),
+                label: const Text('Sinkronkan'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetricTile extends StatelessWidget {
+  const _MetricTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 15, color: const Color(0xFFCCFBF1)),
+              const SizedBox(width: 5),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Color(0xFFE6FFFA),
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
             ),
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Tambah Perangkat'),
           ),
         ],
       ),
@@ -945,7 +684,6 @@ class _EmptyDevicesCard extends StatelessWidget {
 
 class _DeviceCard extends StatelessWidget {
   const _DeviceCard({
-    super.key,
     required this.device,
     required this.isDeleting,
     required this.valueLabel,
@@ -962,180 +700,149 @@ class _DeviceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isAlert = device.status == 'alert';
     final isOn = device.isOn;
-    final accent = isAlert
+    final badgeColor = isAlert
         ? scheme.error
         : (isOn ? const Color(0xFF0F766E) : scheme.outline);
 
-    return Container(
+    return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF121C1B) : Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: isOn
-              ? const Color(0xFF14B8A6).withValues(alpha: 0.45)
-              : scheme.outlineVariant.withValues(alpha: 0.45),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: badgeColor.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: Icon(
+                isAlert
+                    ? Icons.warning_amber_rounded
+                    : Icons.thermostat_rounded,
+                color: badgeColor,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          device.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: badgeColor.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          device.status.toUpperCase(),
+                          style: TextStyle(
+                            color: badgeColor,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        device.location,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainerHighest,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          valueLabel,
+                          style: TextStyle(
+                            color: scheme.onSurface,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            _PowerSegmentButton(
+              isOn: isOn,
+              disabled: isDeleting,
+              onChanged: onToggle,
+            ),
+            if (isDeleting)
+              const Padding(
+                padding: EdgeInsets.only(left: 8, right: 4),
+                child: SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              )
+            else
+              PopupMenuButton<String>(
+                tooltip: 'Opsi perangkat',
+                icon: Icon(
+                  Icons.more_vert_rounded,
+                  size: 19,
+                  color: scheme.onSurfaceVariant,
+                ),
+                onSelected: (v) {
+                  if (v == 'delete') onDelete();
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.delete_outline_rounded,
+                          size: 18,
+                          color: scheme.error,
+                        ),
+                        const SizedBox(width: 8),
+                        Text('Hapus', style: TextStyle(color: scheme.error)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+          ],
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.16 : 0.04),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  gradient: isOn && !isAlert
-                      ? const LinearGradient(
-                          colors: [Color(0xFF0F766E), Color(0xFF14B8A6)],
-                        )
-                      : null,
-                  color: isOn && !isAlert
-                      ? null
-                      : accent.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: Icon(
-                  isAlert
-                      ? Icons.warning_amber_rounded
-                      : Icons.thermostat_rounded,
-                  color: isOn && !isAlert ? Colors.white : accent,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      device.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15.5,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      device.location,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  device.status.toUpperCase(),
-                  style: TextStyle(
-                    color: accent,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.4,
-                  ),
-                ),
-              ),
-              if (isDeleting)
-                const Padding(
-                  padding: EdgeInsets.only(left: 10),
-                  child: SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                )
-              else
-                PopupMenuButton<String>(
-                  padding: EdgeInsets.zero,
-                  tooltip: 'Opsi perangkat',
-                  icon: Icon(
-                    Icons.more_vert_rounded,
-                    size: 20,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                  onSelected: (v) {
-                    if (v == 'delete') onDelete();
-                  },
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      value: 'delete',
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.delete_outline_rounded,
-                            size: 18,
-                            color: scheme.error,
-                          ),
-                          const SizedBox(width: 8),
-                          Text('Hapus', style: TextStyle(color: scheme.error)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHighest.withValues(alpha: 0.65),
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.speed_rounded,
-                      size: 14,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 5),
-                    Text(
-                      valueLabel,
-                      style: TextStyle(
-                        color: scheme.onSurface,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Spacer(),
-              _PowerSegmentButton(
-                isOn: isOn,
-                disabled: isDeleting,
-                onChanged: onToggle,
-              ),
-            ],
-          ),
-        ],
       ),
     );
   }
@@ -1158,10 +865,10 @@ class _PowerSegmentButton extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
 
     return Container(
-      padding: const EdgeInsets.all(2.5),
+      padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(13),
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: scheme.outlineVariant.withValues(alpha: 0.55),
         ),
@@ -1206,18 +913,18 @@ class _SegmentOption extends StatelessWidget {
 
     return Material(
       color: selected ? activeColor : Colors.transparent,
-      borderRadius: BorderRadius.circular(10.5),
+      borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10.5),
+        borderRadius: BorderRadius.circular(10),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6.5),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: 11,
               fontWeight: FontWeight.w800,
-              letterSpacing: 0.4,
+              letterSpacing: 0.3,
               color: selected ? Colors.white : scheme.onSurfaceVariant,
             ),
           ),
